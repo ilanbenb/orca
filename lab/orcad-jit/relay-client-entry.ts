@@ -1,5 +1,6 @@
 // LAB ONLY: a synthetic TLS relay cell on loopback, and a client paired over it alone.
 import { randomBytes, randomUUID } from 'node:crypto'
+import { createServer as createPlainServer } from 'node:http'
 import { createServer } from 'node:https'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { createCellSplicer } from '../../src/main/runtime/rpc/testing/relay-cell-stand-in'
@@ -25,6 +26,14 @@ export async function startBenchCell(key: string, cert: string) {
   await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', () => resolve()))
   const address = http.address()
   const port = typeof address === 'object' && address ? address.port : 0
+  // Only the server's own leg is measured over TLS; the client dials plain loopback.
+  const plain = createPlainServer()
+  await new Promise<void>((resolve) => plain.listen(0, '127.0.0.1', () => resolve()))
+  plain.on('upgrade', (request, socket, head) =>
+    wss.handleUpgrade(request, socket, head, (client) => wss.emit('connection', client, request))
+  )
+  const plainAddress = plain.address()
+  const plainPort = typeof plainAddress === 'object' && plainAddress ? plainAddress.port : 0
   const splicer = createCellSplicer()
   const waiters = new Map<string, (host: WebSocket) => void>()
   let control: WebSocket | null = null
@@ -58,7 +67,12 @@ export async function startBenchCell(key: string, cert: string) {
       control?.send(connId)
     })
   })
-  return { url: `https://127.0.0.1:${port}`, host, limits: splicer.limitCloses }
+  return {
+    url: `https://127.0.0.1:${port}`,
+    host,
+    clientUrl: `ws://127.0.0.1:${plainPort}`,
+    limits: splicer.limitCloses
+  }
 }
 
 export async function pairOverBenchCell(
@@ -83,7 +97,14 @@ export async function pairOverBenchCell(
     appHeartbeat: {},
     openChannel: (clientCapabilities: readonly string[]) =>
       relayRuntimeChannelOpener(connection, {
-        platform: NODE_RELAY_CLIENT_PLATFORM,
+        platform: {
+          ...NODE_RELAY_CLIENT_PLATFORM,
+          createSocket: (url, events) =>
+            NODE_RELAY_CLIENT_PLATFORM.createSocket(
+              url.replace(/^wss:\/\/[^/]+/, cell.clientUrl),
+              events
+            )
+        },
         store: { entry: () => entry, save: (next) => void (entry = next) },
         clientCapabilities,
         randomBytes: (length) => new Uint8Array(randomBytes(length)),

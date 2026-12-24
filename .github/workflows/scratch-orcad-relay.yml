@@ -43,10 +43,10 @@ jobs:
           B=config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs
           ORCAD_BENCH_JIT=1 n $B --target linux-x64-glibc --no-aot --out-dir out/orcad-jit
           bash lab/orcad-jit/slots.sh "$HOME/lab"
+      - run: tar -C "$HOME" --zstd -cf "$HOME/lab.tar.zst" lab && ls -la "$HOME/lab.tar.zst"
+      - uses: actions/upload-artifact@v7
+        with: { name: lab, path: ~/lab.tar.zst, compression-level: 0, retention-days: 7 }
       - name: Smoke relay and journal rows
         run: |
           cd ~/lab; TURNS=4 SETTLE_MS=2000 timeout 900 taskset -c 3 node more.mjs 4 smoke.jsonl nodeA,nodeB,jit
           cut -c1-200 smoke.jsonl; test -s smoke.jsonl; ! grep -q '"err"' smoke.jsonl; rm -rf runs
-      - run: tar -C "$HOME" --zstd -cf "$HOME/lab.tar.zst" lab && ls -la "$HOME/lab.tar.zst"
-      - uses: actions/upload-artifact@v7
-        with: { name: lab, path: ~/lab.tar.zst, compression-level: 0, retention-days: 7 }
