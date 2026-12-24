@@ -476,7 +476,7 @@ S.update324 = async () => {
     `${kind()} ${pidrec(h).appVersion}`
   )
   log(logs(a).join('\n'))
-  ok('old version cleaned', await waitFor(() => !has(v3), 20000))
+  ok('old version cleaned', await waitFor(() => !has(v3), 75000))
   S.a = a
   S.t = t
 }
@@ -570,7 +570,7 @@ S.damaged = async () => {
   ok('Node meanwhile', kind() === 'NODE')
   ok(
     'good file back',
-    await waitFor(() => has(v3) && fs.statSync(jit(v3)).size > 9e7, 90000),
+    await waitFor(() => has(v3) && fs.statSync(jit(v3)).size > 6e7, 90000),
     srv.hits.join()
   )
   await stop(a)

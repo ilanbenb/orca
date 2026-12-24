@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: scratch-linux-jit-proof
@@ -17,68 +18,13 @@ env:
   DO_NOT_TRACK: '1'
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [x64, arm64]
-    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 90
-    env:
-      NODE_OPTIONS: --max-old-space-size=4096
-      ORCA_LINUX_ARM64_RELEASE: ${{ matrix.arch == 'arm64' && '1' || '' }}
-      XZ_DEFAULTS: --threads=4 --block-size=64MiB
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-gi gir1.2-atspi-2.0 at-spi2-core xclip xdotool rpm
-      - uses: pnpm/setup@v2
-        with:
-          install: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: package.json
-          package-manager-cache: false
-      - run: |
-          npm install -g node-gyp@11.5.0
-          echo "npm_config_node_gyp=$(npm root -g)/node-gyp/bin/node-gyp.js" >> "$GITHUB_ENV"
-      - run: bash .github/scripts/install-desktop-dependencies.sh
-      - uses: ./.github/actions/install-mobile-dependencies
-      - uses: ./.github/actions/prepare-wayland-clipboard
-      - name: Build app
-        run: ORCA_LOCAL_BUILD_VERSION=1.4.323 pnpm build:release
-      - name: Package 1.4.323, 1.4.324 and 1.4.320
-        run: |
-          set -euxo pipefail
-          export ORCAD_BUN_EXECUTABLE="$PWD/node_modules/.bin/bun" ORCA_REUSE_PREPARED_NATIVE_RUNTIME=1
-          mkdir -p pkg
-          node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
-          for v in 1.4.323 1.4.324 1.4.320; do
-            export ORCA_LOCAL_BUILD_VERSION=$v
-            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/desktop-build/build-desktop-bun-aot-runtime.mjs --out-dir "$PWD/.build/rt$v"
-            t="AppImage deb"; [ $v = 1.4.320 ] && t=deb
-            ORCA_BUNDLED_BUN_AOT_RUNTIME="$PWD/.build/rt$v/orca-runtime" pnpm exec electron-builder --config config/electron-builder.config.cjs --linux $t --${{ matrix.arch }} --publish never -c.directories.output="$PWD/dist-$v"
-            mv dist-$v/*.deb pkg/; [ $v = 1.4.320 ] || { mv dist-$v/*.AppImage pkg/$v.AppImage
-            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/desktop-build/build-daemon-jit-runtime.mjs --release-asset --app-version $v --out-dir "$PWD/pkg/rel-$v"; rm pkg/rel-$v/orca-daemon-runtime; }
-            rm -rf dist-$v
-          done
-          ls -laR pkg
-      - uses: actions/upload-artifact@v7
-        with:
-          name: pkg-${{ matrix.arch }}
-          path: pkg
-          compression-level: 0
-          retention-days: 1
-
   proof:
-    needs: build
-    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
-        arch: [x64, arm64]
-        part: [deb, broken, update, late, appimage, dpkg, bench]
+        include:
+          - { arch: x64, part: update }
+          - { arch: arm64, part: broken }
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 75
     steps:
@@ -93,12 +39,14 @@ jobs:
         with:
           name: pkg-${{ matrix.arch }}
           path: pkg
+          run-id: 51554012372
+          github-token: ${{ github.token }}
       - run: bash scratch/setup.sh
       - name: Run
         env:
           PART: ${{ matrix.part }}
         run: |
-          set -uo pipefail
+          set +e -uo pipefail
           W=$HOME/.cache/bunaot-appimage; R=$PWD; mkdir -p raw; cd "$W"
           jd() { echo "=== $*"; timeout 1800 node bin/jd.mjs "$@" </dev/null 2>&1; echo "exit $?"; }
           case $PART in
