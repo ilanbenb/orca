@@ -274,7 +274,7 @@ const recover = async (x) => {
   }
 }
 const flood = async (x) => {
-  x.t1.type('while :; do seq 1 20000; done\r')
+  x.t1.type('seq 1 999999999\r')
   await sleep(600 + Math.random() * 300)
 }
 const stopFlood = async (x) => {

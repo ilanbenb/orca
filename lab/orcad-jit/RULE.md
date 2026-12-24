@@ -24,3 +24,9 @@ Written before the first runner result. Terminal daemon on Node in every arm. Sy
 4. **No picking winners.** The first run only chooses one arm. That arm must pass again in a second, separate run with `nodeA` and `nodeB`; the second run decides.
 
 Reported without a gate: quiet typing, CPU. Any row where Bun is slower is listed first.
+
+## After run 1, before run 2
+
+- Run 1 (185 rounds) resolved typing and output. `fastmem` failed every gated row; `jit` and `fast` were within every margin. Ctrl+C was **not resolved**: `nodeB` was reliably 1.5 ms slower than `nodeA` over only 54 complete rounds.
+- Cause: the flood was `while :; do seq 1 20000; done`. Bash keeps looping when the interrupt lands between two `seq` runs, so the prompt never came back. All arms lost presses this way, and plain bash without Orca does too. The flood is now one long `seq`.
+- Chosen arm: `jit`, because it needs no extra code. Margins and statistics are unchanged. Run 2 uses only `nodeA`, `nodeB`, `jit` from the same binaries, which also gives the one allowed doubling of rounds. Run 2 alone decides.
