@@ -89,7 +89,7 @@ export async function recordPrivacy(state: 'node' | 'bun-jit' | 'fallback'): Pro
         ? []
         : run('/bin/sh', [
             '-c',
-            `/usr/bin/log show --start @${Math.floor(askedAt.getTime() / 1000)} --info --debug --style compact --predicate 'process == "tccd"' | cut -c1-600 | head -80`
+            `/usr/bin/log show --start @${Math.floor(askedAt.getTime() / 1000)} --info --debug --style compact --predicate 'process == "tccd"' | cut -c1-600 > /tmp/tccd.txt; echo "lines $(wc -l </tmp/tccd.txt), naming the probe $(grep -c privacy-probe /tmp/tccd.txt)"; head -20 /tmp/tccd.txt`
           ]).split('\n')
   }
   // The log lags, so an empty first run means something only once a later entry is visible.

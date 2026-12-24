@@ -24,7 +24,6 @@ import { provePrivacyAcrossUpdates, repeatFirstPrivacyChecks } from './macos-pri
 
 const require = createRequire(import.meta.url)
 const root = resolve(import.meta.dirname, '../../../..')
-const releaseConfig = require('../../../electron-builder.config.cjs')
 const terminalHost = require('../../macos/terminal-host-bundle/macos-terminal-host-bundle.cjs')
 const {
   verifyPackagedMacDaemonJitHostBoots,
@@ -231,7 +230,7 @@ async function assembleApp(scratch, identity, entitlementsPath, name) {
     arch,
     iconPath: join(root, 'resources/build/icon.icns'),
     entitlementsPath,
-    usageDescriptions: releaseConfig.mac.extendInfo,
+    usageDescriptions: { NSDocumentsFolderUsageDescription: 'proof' },
     signCode
   }
   await terminalHost.buildMacTerminalHost(common)
