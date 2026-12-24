@@ -1,13 +1,13 @@
 # SCRATCH, never merged: paired server latency measurement on synthetic data
-name: scratch orcad jit
+name: scratch orcad relay journal
 on:
   push:
-    branches: [nwparker/scratch-orcad-jit-latency]
+    branches: [nwparker/scratch-orcad-relay-journal]
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: scratch-orcad-jit
+  group: scratch-orcad-relay-journal
   cancel-in-progress: true
 env:
   ORCA_BACKGROUND_LAUNCH: '1'
@@ -15,7 +15,6 @@ env:
   DO_NOT_TRACK: '1'
 jobs:
   build:
-    if: false # reuse the build of run 51545339653
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -43,41 +42,11 @@ jobs:
           n "$(git ls-files '*/pack-orcad-server-artifact.mjs')" --template out/orcad-template --target linux-x64-glibc --expected-runtime node --out-dir out/orca-server
           B=config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs
           ORCAD_BENCH_JIT=1 n $B --target linux-x64-glibc --no-aot --out-dir out/orcad-jit
-          ORCAD_BENCH_JIT=fast n $B --target linux-x64-glibc --no-aot --out-dir out/orcad-fast
           bash lab/orcad-jit/slots.sh "$HOME/lab"
-      - name: Smoke every arm
+      - name: Smoke relay and journal rows
         run: |
-          cd ~/lab; SETTLE_MS=3000 timeout 900 taskset -c 3 node perf.mjs 3 smoke.jsonl nodeA,nodeB,jit,fast,fastmem
-          cut -c1-160 smoke.jsonl; ! grep -q '"err"' smoke.jsonl; rm -rf runs
+          cd ~/lab; TURNS=4 SETTLE_MS=2000 timeout 900 taskset -c 3 node more.mjs 4 smoke.jsonl nodeA,nodeB,jit
+          cut -c1-200 smoke.jsonl; test -s smoke.jsonl; ! grep -q '"err"' smoke.jsonl; rm -rf runs
       - run: tar -C "$HOME" --zstd -cf "$HOME/lab.tar.zst" lab && ls -la "$HOME/lab.tar.zst"
       - uses: actions/upload-artifact@v7
         with: { name: lab, path: ~/lab.tar.zst, compression-level: 0, retention-days: 7 }
-  rounds:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 100
-    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6] } }
-    steps:
-      - uses: actions/checkout@v6
-        with: { persist-credentials: false, sparse-checkout: lab }
-      - uses: actions/setup-node@v6
-        with: { node-version: 24 }
-      - uses: actions/download-artifact@v8
-        with: { name: lab, path: ~/dl, run-id: '51545339653', github-token: '${{ github.token }}' }
-      - run: tar -C "$HOME" --zstd -xf ~/dl/lab.tar.zst && cp lab/orcad-jit/*.mjs ~/lab/ && lscpu | grep -E 'Model name|^CPU\(s\)' && free -m
-      - name: Measure
-        env: { JOB_N: '${{ matrix.n }}' }
-        run: cd ~/lab && timeout 5400 taskset -c 3 node perf.mjs 75 "result-$JOB_N.jsonl" nodeA,nodeB,jit
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with: { name: 'result-${{ matrix.n }}', path: '~/lab/result-*.jsonl', retention-days: 14 }
-  gate:
-    needs: rounds
-    if: always() && needs.rounds.result != 'skipped'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v6
-        with: { persist-credentials: false, sparse-checkout: lab }
-      - uses: actions/download-artifact@v8
-        with: { pattern: result-*, path: res, merge-multiple: true }
-      - run: python3 lab/orcad-jit/gate.py res/*.jsonl

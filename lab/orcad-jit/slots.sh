@@ -3,6 +3,8 @@
 set -euo pipefail; L=$1; mkdir -p "$L/x"
 tar xzf out/orca-server/orca-server-linux-x64.tar.gz -C "$L/x" --strip-components=1
 nv=$(cat "$L/x/orcad/.version")
-for k in jit fast; do d=$L/slots/$k; mkdir -p "$d"; bv=$(cat out/orcad-$k/.version); cp -a "out/orcad-$k" "$d/orcad-$bv"; cp -a "$L/x/orcad" "$d/orcad-$nv"; cp -a "$L/x/runtimes" "$d/runtimes"
+for k in jit fast; do [ -d out/orcad-$k ] || continue; d=$L/slots/$k; mkdir -p "$d"; bv=$(cat out/orcad-$k/.version); cp -a "out/orcad-$k" "$d/orcad-$bv"; cp -a "$L/x/orcad" "$d/orcad-$nv"; cp -a "$L/x/runtimes" "$d/runtimes"
  echo "{\"schemaVersion\":1,\"pairs\":[{\"bun\":\"$bv\",\"node\":\"$nv\",\"bunRuntime\":\"$(bun --version)\"}],\"crashes\":[],\"failed\":null}" > "$d/orcad-runtime-fallback.json"; done
 rm -rf "$L/x"; node_modules/.bin/esbuild lab/orcad-jit/client-entry.ts --bundle --platform=node --format=cjs --outfile="$L/client.cjs" --log-level=error; cp lab/orcad-jit/*.mjs "$L/"
+
+node_modules/.bin/esbuild lab/orcad-jit/relay-client-entry.ts --bundle --platform=node --format=cjs --outfile="$L/relay-client.cjs" --log-level=error; cp tests/e2e/fixtures/structured-claude-stub.cjs "$L/claude-stub.cjs"

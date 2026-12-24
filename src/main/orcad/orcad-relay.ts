@@ -2,6 +2,7 @@ import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { MobileRelayStatus } from '../../shared/remote-runtime/relay/mobile-relay-status'
 import { installRelayHost, type RelayHost } from '../runtime/mobile-cloud-relay/relay-host-install'
 import type { OrcaRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
+import { startBenchRelayHost } from './bench-relay-host'
 import type { BackendServiceCleanup } from '../backend/service-composition'
 
 export type OrcadRelay = Pick<RelayHost, 'accountChanged' | 'signOutStarted'> & {
@@ -25,6 +26,10 @@ export function createOrcadRelay(
     // Call after RPC starts and automations register their cleanups: cleanups run newest first, so
     // the fence comes before both.
     start: (rpc) => {
+      if (process.env.ORCAD_BENCH_CELL) {
+        startBenchRelayHost(rpc, process.env.ORCAD_BENCH_CELL)
+        return
+      }
       const app = getAppEnvironment()
       const started = install({
         runtimeRpc: rpc,
