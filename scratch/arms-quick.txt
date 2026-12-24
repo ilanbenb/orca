@@ -1,1 +1,1 @@
-node,jit,nojit,nodfg,noftl,jitres32,jitres16,nowasm,onethread,mi-lazy,mi-purge0,mi-both,ram128,ram64,nogigacage,malloc
+jit,pe,pe-one,pe-one-go,pe-one-purge

@@ -1,27 +1,28 @@
 {
   "node": {},
   "jit": {},
-  "nojit": { "BUN_JSC_useJIT": "0" },
-  "nodfg": { "BUN_JSC_useDFGJIT": "0" },
-  "noftl": { "BUN_JSC_useFTLJIT": "0" },
-  "jitres32": { "BUN_JSC_jitMemoryReservationSize": "33554432" },
-  "jitres16": { "BUN_JSC_jitMemoryReservationSize": "16777216" },
-  "nowasm": { "BUN_JSC_useWebAssembly": "0" },
-  "onethread": {
+  "pe": {
+    "X_EXE": "pe"
+  },
+  "pe-one": {
+    "X_EXE": "pe",
     "BUN_JSC_numberOfGCMarkers": "1",
     "BUN_JSC_numberOfDFGCompilerThreads": "1",
     "BUN_JSC_numberOfFTLCompilerThreads": "1"
   },
-  "mi-lazy": { "MIMALLOC_EAGER_COMMIT": "0", "MIMALLOC_ARENA_EAGER_COMMIT": "0" },
-  "mi-purge0": { "MIMALLOC_PURGE_DELAY": "0", "MIMALLOC_PURGE_DECOMMITS": "1" },
-  "mi-both": {
-    "MIMALLOC_EAGER_COMMIT": "0",
-    "MIMALLOC_ARENA_EAGER_COMMIT": "0",
-    "MIMALLOC_PURGE_DELAY": "0",
-    "MIMALLOC_PURGE_DECOMMITS": "1"
+  "pe-one-go": {
+    "X_EXE": "pe",
+    "BUN_JSC_numberOfGCMarkers": "1",
+    "BUN_JSC_numberOfDFGCompilerThreads": "1",
+    "BUN_JSC_numberOfFTLCompilerThreads": "1",
+    "GOMAXPROCS": "2",
+    "UV_THREADPOOL_SIZE": "2"
   },
-  "ram128": { "BUN_JSC_forceRAMSize": "134217728" },
-  "ram64": { "BUN_JSC_forceRAMSize": "67108864" },
-  "nogigacage": { "GIGACAGE_ENABLED": "0" },
-  "malloc": { "Malloc": "1" }
+  "pe-one-purge": {
+    "X_EXE": "pe",
+    "BUN_JSC_numberOfGCMarkers": "1",
+    "BUN_JSC_numberOfDFGCompilerThreads": "1",
+    "BUN_JSC_numberOfFTLCompilerThreads": "1",
+    "MIMALLOC_PURGE_DELAY": "0"
+  }
 }

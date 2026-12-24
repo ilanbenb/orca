@@ -1,1 +1,1 @@
-node,jit,nojit,mi-both
+pe,pe-one-go

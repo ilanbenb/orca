@@ -14,7 +14,7 @@ concurrency:
 jobs:
   measure:
     runs-on: windows-2022
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
       ORCA_TELEMETRY_DISABLED: '1'
@@ -44,6 +44,7 @@ jobs:
           cd $R; 7z x -y setup.exe '$PLUGINSDIR/app-64.7z' -oins >/dev/null || 7z l setup.exe | head -40
           7z x -y "$(find ins -name '*.7z' | head -1)" -oapp >/dev/null; rm -rf ins setup.exe; ls app
           node gen.mjs gen
+          node pestack.cjs orca-daemon-runtime.exe orca-daemon-runtime-pe.exe
           objdump -h orca-daemon-runtime.exe || true
       - shell: bash
         env:

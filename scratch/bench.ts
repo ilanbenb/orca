@@ -102,7 +102,11 @@ for (let i = 0; i < +N; i++)
     const rec: any = { i, arm, load: await load(), cells: {} },
       t0 = performance.now()
     const c = spawn(
-      arm === 'node' ? APP + '\\Orca.exe' : process.env.JIT!,
+      arm === 'node'
+        ? APP + '\\Orca.exe'
+        : CONFIGS[arm].X_EXE
+          ? process.env.JIT!.replace('.exe', '-pe.exe')
+          : process.env.JIT!,
       arm === 'node'
         ? ['--max-semi-space-size=4', EN, ...args]
         : ['--orca-internal-child', 'daemon-entry', ...args],
